@@ -3,15 +3,123 @@
  * Pure vanilla JS, sin dependencias CDN ni librerías externas.
  */
 
-const STATION_COLORS = [
-  "#8b2e21", // Ladrillo observatorio
-  "#1f4b6e", // Azul prusia
-  "#24522f", // Verde oliva oscuro
-  "#7c490c", // Ocre oscuro
-  "#5a3656", // Ciruela grafito
-  "#42545d", // Pizarra
-  "#6e4736"  // Tierra tostada
-];
+const THEME_STORAGE_KEY = "ron-theme";
+
+const CANVAS_PALETTES = {
+  light: {
+    bg: "#ffffff",
+    ocean: "#f7f7f7",
+    landFill: "#e2e2e2",
+    landStroke: "#8c8c8c",
+    nightShade: "rgba(0, 0, 0, 0.14)",
+    terminator: "#111111",
+    grid: "#e0e0e0",
+    gridMajor: "#9e9e9e",
+    gridMinor: "rgba(130, 130, 130, 0.35)",
+    axis: "#111111",
+    text: "#111111",
+    textMuted: "#4d4d4d",
+    maskLine: "#b01818",
+    sunRing: "#111111",
+    sunFill: "#ffffff",
+    dotEligible: "#b01818",
+    dotOnline: "#14632b",
+    dotBlocked: "#6a2c70",
+    dotStroke: "#ffffff",
+    stationCurves: ["#111111", "#0b4a91", "#14632b", "#b01818", "#6a2c70", "#0d6e7a", "#5c5c5c"]
+  },
+  dark: {
+    bg: "#0a0a0a",
+    ocean: "#141414",
+    landFill: "#2e2e2e",
+    landStroke: "#6e6e6e",
+    nightShade: "rgba(0, 0, 0, 0.56)",
+    terminator: "#e0e0e0",
+    grid: "#242424",
+    gridMajor: "#555555",
+    gridMinor: "rgba(105, 105, 105, 0.35)",
+    axis: "#d8d8d8",
+    text: "#f2f2f2",
+    textMuted: "#a8a8a8",
+    maskLine: "#f06c6c",
+    sunRing: "#ffffff",
+    sunFill: "#000000",
+    dotEligible: "#f06c6c",
+    dotOnline: "#66cc82",
+    dotBlocked: "#d494dc",
+    dotStroke: "#000000",
+    stationCurves: ["#f2f2f2", "#7cb5f7", "#66cc82", "#f06c6c", "#d494dc", "#6ec2cc", "#a8a8a8"]
+  }
+};
+
+function getSystemPrefersDark() {
+  return Boolean(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+}
+
+function getCanvasPalette() {
+  return document.documentElement.dataset.theme === "dark" ? CANVAS_PALETTES.dark : CANVAS_PALETTES.light;
+}
+
+function applyThemeMode(mode, persist = true) {
+  const validMode = mode === "dark" || mode === "light" || mode === "system" ? mode : "system";
+  const effective = validMode === "system" ? (getSystemPrefersDark() ? "dark" : "light") : validMode;
+
+  document.documentElement.dataset.themeMode = validMode;
+  document.documentElement.dataset.theme = effective;
+
+  if (persist) {
+    try {
+      if (validMode === "system") {
+        localStorage.removeItem(THEME_STORAGE_KEY);
+      } else {
+        localStorage.setItem(THEME_STORAGE_KEY, validMode);
+      }
+    } catch {
+      // Ignorar si almacenamiento local no está disponible
+    }
+  }
+
+  document.querySelectorAll(".theme-btn[data-theme-choice]").forEach((btn) => {
+    const isActive = btn.getAttribute("data-theme-choice") === validMode;
+    btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+  });
+
+  if (state.request) {
+    renderElevationChart();
+    renderGeoMap();
+  }
+}
+
+function initThemeSwitcher() {
+  let saved = "system";
+  try {
+    const raw = localStorage.getItem(THEME_STORAGE_KEY);
+    if (raw === "dark" || raw === "light" || raw === "system") {
+      saved = raw;
+    }
+  } catch {
+    saved = "system";
+  }
+
+  applyThemeMode(saved, false);
+
+  document.querySelectorAll(".theme-btn[data-theme-choice]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      applyThemeMode(btn.getAttribute("data-theme-choice"), true);
+    });
+  });
+
+  if (window.matchMedia) {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const onSystemChange = () => {
+      if (document.documentElement.dataset.themeMode === "system") {
+        applyThemeMode("system", false);
+      }
+    };
+    if (mq.addEventListener) mq.addEventListener("change", onSystemChange);
+    else if (mq.addListener) mq.addListener(onSystemChange);
+  }
+}
 
 const INITIAL_NODES = [
   {
@@ -671,13 +779,14 @@ function renderElevationChart() {
   const W = 900;
   const H = 310;
   const ctx = setupHiDpiCanvas(canvas, W, H);
+  const pal = getCanvasPalette();
 
   const pad = { left: 54, right: 20, top: 20, bottom: 40 };
   const plotW = W - pad.left - pad.right;
   const plotH = H - pad.top - pad.bottom;
 
-  // Fondo papel
-  ctx.fillStyle = "#fbf9f4";
+  // Fondo
+  ctx.fillStyle = pal.bg;
   ctx.fillRect(0, 0, W, H);
 
   // Grilla horizontal (0° a 90° cada 15°)
@@ -686,7 +795,7 @@ function renderElevationChart() {
   ctx.textBaseline = "middle";
   for (let alt = 0; alt <= 90; alt += 15) {
     const y = pad.top + plotH * (1 - alt / 90);
-    ctx.strokeStyle = alt === 15 ? "#8b2e21" : "#e1dacb";
+    ctx.strokeStyle = alt === 15 ? pal.maskLine : pal.grid;
     ctx.lineWidth = alt === 15 ? 1.1 : 1;
     ctx.setLineDash(alt === 15 ? [5, 4] : []);
     ctx.beginPath();
@@ -694,7 +803,7 @@ function renderElevationChart() {
     ctx.lineTo(pad.left + plotW, y);
     ctx.stroke();
 
-    ctx.fillStyle = alt === 15 ? "#8b2e21" : "#554e44";
+    ctx.fillStyle = alt === 15 ? pal.maskLine : pal.textMuted;
     ctx.fillText(`${alt}°`, pad.left - 8, y);
   }
   ctx.setLineDash([]);
@@ -704,19 +813,19 @@ function renderElevationChart() {
   ctx.textBaseline = "top";
   for (let hr = 0; hr <= 24; hr += 2) {
     const x = pad.left + (hr / 24) * plotW;
-    ctx.strokeStyle = "#e1dacb";
+    ctx.strokeStyle = pal.grid;
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(x, pad.top);
     ctx.lineTo(x, pad.top + plotH);
     ctx.stroke();
 
-    ctx.fillStyle = "#554e44";
+    ctx.fillStyle = pal.textMuted;
     ctx.fillText(`${String(hr).padStart(2, "0")}h`, x, pad.top + plotH + 8);
   }
 
   // Etiquetas de ejes
-  ctx.fillStyle = "#1e1a16";
+  ctx.fillStyle = pal.text;
   ctx.font = '11.5px "DejaVu Sans Mono", Consolas, monospace';
   ctx.fillText("Hora UTC (00:00 – 24:00)", pad.left + plotW / 2, H - 15);
 
@@ -729,7 +838,7 @@ function renderElevationChart() {
   ctx.restore();
 
   // Marco del gráfico
-  ctx.strokeStyle = "#39332b";
+  ctx.strokeStyle = pal.axis;
   ctx.lineWidth = 1.2;
   ctx.strokeRect(pad.left, pad.top, plotW, plotH);
 
@@ -740,7 +849,7 @@ function renderElevationChart() {
   const legendItems = [];
 
   if (bandNodes.length === 0) {
-    ctx.fillStyle = "#554e44";
+    ctx.fillStyle = pal.textMuted;
     ctx.font = '13px "Palatino Linotype", Georgia, serif';
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -751,7 +860,7 @@ function renderElevationChart() {
     );
   } else {
     bandNodes.forEach((node, idx) => {
-      const color = STATION_COLORS[idx % STATION_COLORS.length];
+      const color = pal.stationCurves[idx % pal.stationCurves.length];
       const vis = AstroPosEngine.compute24hVisibility(node, state.request.target, state.selectedUtc, 20);
 
       ctx.strokeStyle = color;
@@ -785,7 +894,7 @@ function renderElevationChart() {
   // Marcador vertical de la época UTC actual
   const utcHours = state.selectedUtc.getUTCHours() + state.selectedUtc.getUTCMinutes() / 60;
   const markerX = pad.left + (utcHours / 24) * plotW;
-  ctx.strokeStyle = "#1e1a16";
+  ctx.strokeStyle = pal.text;
   ctx.lineWidth = 1.4;
   ctx.setLineDash([3, 3]);
   ctx.beginPath();
@@ -794,7 +903,7 @@ function renderElevationChart() {
   ctx.stroke();
   ctx.setLineDash([]);
 
-  ctx.fillStyle = "#1e1a16";
+  ctx.fillStyle = pal.text;
   ctx.font = '11px "DejaVu Sans Mono", Consolas, monospace';
   ctx.textAlign = utcHours > 20 ? "right" : "left";
   ctx.textBaseline = "top";
@@ -817,6 +926,7 @@ function renderGeoMap() {
   const W = 900;
   const H = 390;
   const ctx = setupHiDpiCanvas(canvas, W, H);
+  const pal = getCanvasPalette();
 
   const pad = { left: 42, right: 16, top: 16, bottom: 28 };
   const mapW = W - pad.left - pad.right;
@@ -825,15 +935,15 @@ function renderGeoMap() {
   const projX = (lon) => pad.left + ((lon + 180) / 360) * mapW;
   const projY = (lat) => pad.top + ((90 - lat) / 180) * mapH;
 
-  // Fondo marino papel claro
-  ctx.fillStyle = "#fbf9f4";
+  // Fondo marino neutro
+  ctx.fillStyle = pal.bg;
   ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = "#f4f0e6";
+  ctx.fillStyle = pal.ocean;
   ctx.fillRect(pad.left, pad.top, mapW, mapH);
 
   // Continentes esquemáticos
-  ctx.fillStyle = "#e5decb";
-  ctx.strokeStyle = "#b0a692";
+  ctx.fillStyle = pal.landFill;
+  ctx.strokeStyle = pal.landStroke;
   ctx.lineWidth = 1;
   CONTINENT_OUTLINES.forEach((poly) => {
     ctx.beginPath();
@@ -857,7 +967,7 @@ function renderGeoMap() {
   ctx.rect(pad.left, pad.top, mapW, mapH);
   ctx.clip();
 
-  ctx.fillStyle = "rgba(57, 51, 43, 0.13)";
+  ctx.fillStyle = pal.nightShade;
   ctx.beginPath();
   const nightPoleY = subLat >= 0 ? projY(-90) : projY(90);
   ctx.moveTo(projX(-180), nightPoleY);
@@ -868,7 +978,7 @@ function renderGeoMap() {
   ctx.closePath();
   ctx.fill();
 
-  ctx.strokeStyle = "#39332b";
+  ctx.strokeStyle = pal.terminator;
   ctx.lineWidth = 1.2;
   ctx.setLineDash([5, 4]);
   ctx.beginPath();
@@ -886,7 +996,7 @@ function renderGeoMap() {
   ctx.font = '10.5px "DejaVu Sans Mono", Consolas, monospace';
   for (let lon = -180; lon <= 180; lon += 30) {
     const x = projX(lon);
-    ctx.strokeStyle = lon === 0 ? "#b8ae9b" : "rgba(184, 174, 155, 0.45)";
+    ctx.strokeStyle = lon === 0 ? pal.gridMajor : pal.gridMinor;
     ctx.lineWidth = lon === 0 ? 1 : 0.8;
     ctx.beginPath();
     ctx.moveTo(x, pad.top);
@@ -894,7 +1004,7 @@ function renderGeoMap() {
     ctx.stroke();
 
     if (lon % 60 === 0) {
-      ctx.fillStyle = "#554e44";
+      ctx.fillStyle = pal.textMuted;
       ctx.textAlign = "center";
       ctx.textBaseline = "top";
       const lbl = lon === 0 ? "0°" : `${lon > 0 ? "+" : ""}${lon}°`;
@@ -904,14 +1014,14 @@ function renderGeoMap() {
 
   for (let lat = -60; lat <= 60; lat += 30) {
     const y = projY(lat);
-    ctx.strokeStyle = lat === 0 ? "#b8ae9b" : "rgba(184, 174, 155, 0.45)";
+    ctx.strokeStyle = lat === 0 ? pal.gridMajor : pal.gridMinor;
     ctx.lineWidth = lat === 0 ? 1 : 0.8;
     ctx.beginPath();
     ctx.moveTo(pad.left, y);
     ctx.lineTo(pad.left + mapW, y);
     ctx.stroke();
 
-    ctx.fillStyle = "#554e44";
+    ctx.fillStyle = pal.textMuted;
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
     const lbl = lat === 0 ? "0°" : `${lat > 0 ? "+" : ""}${lat}°`;
@@ -919,21 +1029,21 @@ function renderGeoMap() {
   }
 
   // Marco exterior del mapa
-  ctx.strokeStyle = "#39332b";
+  ctx.strokeStyle = pal.axis;
   ctx.lineWidth = 1.2;
   ctx.strokeRect(pad.left, pad.top, mapW, mapH);
 
   // Punto subsolar
   const sunX = projX(term.subsolar.longitudeDeg);
   const sunY = projY(term.subsolar.latitudeDeg);
-  ctx.strokeStyle = "#7c490c";
-  ctx.fillStyle = "#fbf9f4";
+  ctx.strokeStyle = pal.sunRing;
+  ctx.fillStyle = pal.sunFill;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.arc(sunX, sunY, 5.5, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = "#7c490c";
+  ctx.fillStyle = pal.sunRing;
   ctx.beginPath();
   ctx.arc(sunX, sunY, 1.8, 0, Math.PI * 2);
   ctx.fill();
@@ -963,9 +1073,9 @@ function renderGeoMap() {
       node.localControls.maintenanceLock ||
       node.localControls.networkLink === "OFFLINE_STORE_FORWARD";
 
-    let dotColor = "#24522f";
-    if (hasLocalBlock) dotColor = "#7c490c";
-    else if (match && match.eligible) dotColor = "#8b2e21";
+    let dotColor = pal.dotOnline;
+    if (hasLocalBlock) dotColor = pal.dotBlocked;
+    else if (match && match.eligible) dotColor = pal.dotEligible;
 
     if (node.locationPrivacy === "PUBLIC_APPROXIMATE") {
       ctx.strokeStyle = dotColor;
@@ -979,7 +1089,7 @@ function renderGeoMap() {
     ctx.beginPath();
     ctx.arc(x, y, 4, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = "#fbf9f4";
+    ctx.strokeStyle = pal.dotStroke;
     ctx.lineWidth = 1;
     ctx.stroke();
 
@@ -1002,7 +1112,7 @@ function renderGeoMap() {
     }
 
     ctx.font = 'bold 11px "DejaVu Sans Mono", Consolas, monospace';
-    ctx.fillStyle = "#1e1a16";
+    ctx.fillStyle = pal.text;
     ctx.textAlign = align;
     ctx.textBaseline = "middle";
     const tag = node.locationPrivacy === "PUBLIC_APPROXIMATE" ? `${node.id} (≈)` : node.id;
@@ -1257,6 +1367,7 @@ function attachEventListeners() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  initThemeSwitcher();
   attachEventListeners();
   loadCampaignIntoForm(state.activeCampaignKey);
 });

@@ -1,28 +1,101 @@
 /*
  * radio-observatory-network — Hoja de estilos de registro y planificador federado.
- * Inspiración documental: anuarios astronómicos, catálogos observacionales y boletines técnicos.
- * Sin dependencias externas ni frameworks CSS.
+ * Paletas blanco y negro clásicos (Claro / Oscuro / Sistema), sin dependencias externas.
  */
 
 :root {
-  --paper: #f6f3ec;
-  --surface: #fbf9f4;
-  --surface-alt: #f0ebe0;
-  --header-band: #e9e2d3;
-  --border: #c8bfb0;
-  --border-light: #ddd6c7;
-  --border-strong: #39332b;
-  --ink: #1e1a16;
-  --ink-muted: #554e44;
-  --accent: #8b2e21;
-  --accent-hover: #6c2117;
-  --ok-ink: #24522f;
-  --warn-ink: #7c490c;
-  --err-ink: #8f1d1d;
-  --info-ink: #1f4b6e;
+  color-scheme: light;
+
+  --paper: #ffffff;
+  --surface: #ffffff;
+  --surface-alt: #f3f3f3;
+  --header-band: #eaeaea;
+  --row-hover: #f5f5f5;
+  --input-bg: #ffffff;
+  --input-border: #767676;
+  --border: #b8b8b8;
+  --border-light: #dcdcdc;
+  --border-strong: #111111;
+
+  --ink: #111111;
+  --ink-muted: #4d4d4d;
+  --link: #0b4a91;
+  --link-hover: #072f5e;
+  --accent: #111111;
+
+  --btn-primary-bg: #111111;
+  --btn-primary-fg: #ffffff;
+  --btn-primary-hover: #2d2d2d;
+
+  --ok-ink: #14632b;
+  --warn-ink: #6a2c70;
+  --err-ink: #b01818;
+  --info-ink: #0b4a91;
 
   --font-serif: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, "Times New Roman", serif;
   --font-mono: "DejaVu Sans Mono", "Liberation Mono", Consolas, "Courier New", monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --paper: #000000;
+    --surface: #0a0a0a;
+    --surface-alt: #141414;
+    --header-band: #1c1c1c;
+    --row-hover: #171717;
+    --input-bg: #000000;
+    --input-border: #6a6a6a;
+    --border: #444444;
+    --border-light: #282828;
+    --border-strong: #d8d8d8;
+
+    --ink: #f2f2f2;
+    --ink-muted: #a8a8a8;
+    --link: #7cb5f7;
+    --link-hover: #b2d4ff;
+    --accent: #f2f2f2;
+
+    --btn-primary-bg: #f2f2f2;
+    --btn-primary-fg: #000000;
+    --btn-primary-hover: #d4d4d4;
+
+    --ok-ink: #66cc82;
+    --warn-ink: #d494dc;
+    --err-ink: #f06c6c;
+    --info-ink: #7cb5f7;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --paper: #000000;
+  --surface: #0a0a0a;
+  --surface-alt: #141414;
+  --header-band: #1c1c1c;
+  --row-hover: #171717;
+  --input-bg: #000000;
+  --input-border: #6a6a6a;
+  --border: #444444;
+  --border-light: #282828;
+  --border-strong: #d8d8d8;
+
+  --ink: #f2f2f2;
+  --ink-muted: #a8a8a8;
+  --link: #7cb5f7;
+  --link-hover: #b2d4ff;
+  --accent: #f2f2f2;
+
+  --btn-primary-bg: #f2f2f2;
+  --btn-primary-fg: #000000;
+  --btn-primary-hover: #d4d4d4;
+
+  --ok-ink: #66cc82;
+  --warn-ink: #d494dc;
+  --err-ink: #f06c6c;
+  --info-ink: #7cb5f7;
 }
 
 *,
@@ -47,13 +120,13 @@ body {
 }
 
 a {
-  color: var(--accent);
+  color: var(--link);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
 a:hover {
-  color: var(--accent-hover);
+  color: var(--link-hover);
 }
 
 code,
@@ -88,12 +161,63 @@ pre,
   border-bottom: 3px double var(--border-strong);
 }
 
+.masthead-top-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 4px;
+}
+
 .masthead-kicker {
-  margin: 0 0 4px;
+  margin: 0;
   font-family: var(--font-mono);
   font-size: 12px;
   letter-spacing: 0.04em;
   color: var(--ink-muted);
+}
+
+/* Selector de tema Sistema / Oscuro / Claro */
+.theme-switcher {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  overflow: hidden;
+  background-color: var(--surface);
+}
+
+.theme-btn {
+  margin: 0;
+  padding: 3px 9px;
+  border: none;
+  border-left: 1px solid var(--border);
+  background-color: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+.theme-btn:first-child {
+  border-left: none;
+}
+
+.theme-btn:hover {
+  background-color: var(--header-band);
+}
+
+.theme-btn[aria-pressed="true"] {
+  background-color: var(--btn-primary-bg);
+  color: var(--btn-primary-fg);
+  font-weight: 700;
+}
+
+.theme-btn:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: -2px;
 }
 
 .masthead-title-row {
@@ -124,7 +248,7 @@ pre,
 }
 
 .masthead-meta a:hover {
-  color: var(--accent);
+  color: var(--link);
 }
 
 .masthead-subtitle {
@@ -202,7 +326,7 @@ pre,
 
 .toc-list a:hover,
 .toc-list a.is-active {
-  color: var(--accent);
+  color: var(--link);
   text-decoration: underline;
 }
 
@@ -266,7 +390,7 @@ pre,
 .doc-section h2 .sec-num {
   font-family: var(--font-mono);
   font-size: 16px;
-  color: var(--accent);
+  color: var(--ink-muted);
   margin-right: 6px;
 }
 
@@ -348,8 +472,8 @@ fieldset.request-fieldset legend {
   font-family: var(--font-mono);
   font-size: 13px;
   color: var(--ink);
-  background-color: #ffffff;
-  border: 1px solid #968c7c;
+  background-color: var(--input-bg);
+  border: 1px solid var(--input-border);
   border-radius: 2px;
 }
 
@@ -357,7 +481,7 @@ fieldset.request-fieldset legend {
 .field select:focus,
 .btn:focus-visible,
 .inline-select:focus {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--link);
   outline-offset: 1px;
 }
 
@@ -399,13 +523,13 @@ fieldset.request-fieldset legend {
 }
 
 .btn-primary {
-  color: #fbf9f4;
-  background-color: var(--accent);
-  border-color: var(--accent-hover);
+  color: var(--btn-primary-fg);
+  background-color: var(--btn-primary-bg);
+  border-color: var(--border-strong);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background-color: var(--accent-hover);
+  background-color: var(--btn-primary-hover);
 }
 
 .btn-small {
@@ -415,11 +539,11 @@ fieldset.request-fieldset legend {
 }
 
 .btn:disabled {
-  opacity: 0.48;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
-/* --- Línea de resumen operativa (reemplaza tarjetas KPI redundantes) --- */
+/* --- Línea de resumen operativa --- */
 .summary-line {
   margin: 0 0 10px;
   padding: 7px 10px;
@@ -438,7 +562,7 @@ fieldset.request-fieldset legend {
   font-weight: 700;
 }
 
-/* --- Tablas científicas tipo libro/catálogo --- */
+/* --- Tablas científicas tipo catálogo --- */
 .table-wrap {
   width: 100%;
   overflow-x: auto;
@@ -482,7 +606,13 @@ table.data-table tbody tr:last-child td {
 }
 
 table.data-table tbody tr:hover {
-  background-color: #f3eee3;
+  background-color: var(--row-hover);
+}
+
+table.data-table.nodes-table thead th,
+table.data-table.nodes-table tbody td {
+  padding: 6px 7px;
+  font-size: 12.5px;
 }
 
 .station-id {
@@ -510,7 +640,7 @@ table.data-table tbody tr:hover {
   margin-top: 2px;
 }
 
-/* Estados sobrios tipográficos (sin píldoras ni colores pastel) */
+/* Estados sobrios tipográficos */
 .st {
   font-family: var(--font-mono);
   font-size: 12px;
@@ -556,19 +686,13 @@ table.data-table tbody tr:hover {
   cursor: pointer;
 }
 
-table.data-table.nodes-table thead th,
-table.data-table.nodes-table tbody td {
-  padding: 6px 7px;
-  font-size: 12.5px;
-}
-
 .inline-select {
   font-family: var(--font-mono);
   font-size: 11.5px;
   padding: 2px 4px;
   color: var(--ink);
-  background-color: #ffffff;
-  border: 1px solid #968c7c;
+  background-color: var(--input-bg);
+  border: 1px solid var(--input-border);
   border-radius: 2px;
 }
 
@@ -670,6 +794,22 @@ details.log-panel summary {
   border-radius: 50%;
 }
 
+.dot-eligible {
+  background-color: var(--err-ink);
+}
+
+.dot-online {
+  background-color: var(--ok-ink);
+}
+
+.dot-blocked {
+  background-color: var(--warn-ink);
+}
+
+.swatch-terminator {
+  background-color: var(--border-strong);
+}
+
 .table-footnote {
   margin: 8px 0 0;
   font-size: 13.5px;
@@ -725,7 +865,7 @@ pre.manifest-code {
 .formula-block {
   margin: 8px 0;
   padding: 8px 12px;
-  background-color: var(--surface);
+  background-color: var(--surface-alt);
   border: 1px solid var(--border-light);
   font-family: var(--font-mono);
   font-size: 13px;
