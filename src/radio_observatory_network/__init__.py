@@ -1,2 +1,5 @@
+"""Paquete radio-observatory-network / radio-observatory-network package."""
+
+
 def main() -> None:
-    print("Hello from radio-observatory-network!")
+    print("radio-observatory-network — Coordinación federada de observatorios / Federated radio observatory coordination")

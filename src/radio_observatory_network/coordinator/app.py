@@ -1,3 +1,5 @@
+"""API HTTP FastAPI del coordinador federado / Federated coordinator FastAPI HTTP API."""
+
 from typing import List, Dict
 from datetime import datetime
 from fastapi import FastAPI, HTTPException
@@ -7,7 +9,7 @@ from radio_observatory_network.core.models import (
 )
 from radio_observatory_network.core.scheduler import MaxCoverageScheduler
 
-app = FastAPI(title="Radio Observatory Network Coordinator")
+app = FastAPI(title="Coordinador de Radio Observatory Network / Radio Observatory Network Coordinator")
 
 class CoordinatorState:
     def __init__(self):

@@ -1,3 +1,5 @@
+"""Agente local soberano de nodo con políticas y sincronización store-and-forward / Sovereign local node agent with policies and store-and-forward sync."""
+
 import time
 from typing import Dict, Optional, List
 from datetime import datetime

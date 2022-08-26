@@ -1,3 +1,5 @@
+"""Emparejamiento explicable de capacidades entre nodos y solicitudes / Explainable capability matching between nodes and observation requests."""
+
 from typing import List, Tuple
 
 from radio_observatory_network.core.models import (

@@ -1,3 +1,5 @@
+"""Modelos Pydantic del núcleo de coordinación federada / Pydantic data models for the federated coordination core."""
+
 from datetime import datetime, timezone
 from enum import Enum
 from typing import List, Optional, Dict, Any
@@ -42,7 +44,7 @@ class DataPolicy(str, Enum):
 
 class CapabilityProfile(BaseModel):
     version: str
-    epoch: str # e.g. "2026-01"
+    epoch: str # e.g. "2022-01"
     min_frequency_mhz: float
     max_frequency_mhz: float
     min_resolution_khz: float

@@ -1,55 +1,91 @@
 # radio-observatory-network
 
-Infraestructura federada para coordinar, planificar y operar una red distribuida de observatorios radioastronómicos independientes sin borrar la autonomía local de cada estación.
+[Español](#español) · [English](#english)
 
-Sitio estático (GitHub Pages): <https://lorenhey.github.io/radio-observatory-network/>
+---
 
-## Principios fundamentales
+## Español
 
-1. **El coordinador propone; el nodo decide.** Ningún coordinador remoto puede anular interlocks físicos, alertas meteorológicas, modo mantenimiento ni límites de política local.
-2. **Red distribuida ≠ Interferómetro.** La coordinación de observaciones independientes en múltiples sitios no requiere coherencia de fase, oscilador compartido ni correlador VLBI. Las distancias geodésicas entre estaciones se utilizan para evaluar cobertura longitudinal y discriminación de interferencia local (RFI); la coincidencia multi-sitio aporta evidencia de origen no local, pero no demuestra automáticamente origen astronómico.
-3. **Operación sin conectividad (Store-and-Forward).** Si se interrumpe Internet o cae el coordinador, las estaciones ejecutan su cola local aceptada, validan calidad (QC) localmente y sincronizan cuando recuperan enlace.
-4. **Privacidad de ubicación.** Cada observatorio declara `PUBLIC_EXACT`, `PUBLIC_APPROXIMATE` o `PRIVATE`. Las exportaciones y mapas públicos omiten las coordenadas privadas y las distancias exactas que permitirían trilaterarlas.
+Software de coordinación, emparejamiento de capacidades y planificación *store-and-forward* para observatorios radioastronómicos independientes. No es un correlador ni un interferómetro; cada estación evalúa localmente las propuestas según sus límites operativos y políticas antes de ejecutar.
 
-## Componentes del repositorio
+### Estructura
 
-### Interfaz web estática (`index.html`, `css/style.css`, `js/network-engine.js`, `js/app.js`)
+- `src/radio_observatory_network/core/`: modelos de datos (`models.py`), emparejamiento de capacidades (`matcher.py`) y planificador (`scheduler.py`).
+- `src/radio_observatory_network/node/`: interfaz de adaptadores de instrumentos (`adapter.py`) y agente local (`agent.py`).
+- `src/radio_observatory_network/coordinator/`: API HTTP en FastAPI (`app.py`).
+- `src/radio_observatory_network/cli.py`, `simulator.py`: CLI con Typer y simulación sintética de tres estaciones.
+- `js/network-engine.js`, `tests/test_network_engine.js`: motor de cálculo posicional/coordinación en JavaScript y suite de pruebas.
+- `index.html`, `css/style.css`, `js/app.js`: interfaz web estática local (bilingüe `ES / EN`, sin dependencias externas).
 
-Aplicación estática sin dependencias externas ni CDN (100 % operable offline):
+### Requisitos
 
-- **Planificador de campañas y emparejamiento explicable:** calcula Fecha Juliana (JD), GMST, LST, ángulo horario y coordenadas horizontales (Alt/Az) para cualquier época UTC y radiofuente, clasificando cada nodo como `MATCH`, `CONDITIONAL` o `NO_MATCH` con motivos explícitos.
-- **Soberanía local y ciclo Store-and-Forward:** permite activar o desactivar interlocks meteorológicos, mantenimiento y pérdida de enlace de red por estación para comprobar el rechazo local y la retención en cola (`QUEUED_LOCAL`) hasta la sincronización (`PUBLISHED`).
-- **Cobertura longitudinal 24 h y geografía pública:** grafica curvas de elevación de 00 a 24 h UTC para los nodos cuya banda cubre la frecuencia solicitada, muestra la distribución pública de estaciones con el terminador solar real y lista separaciones geodésicas respetando privacidad `PRIVATE`.
-- **Manifiesto público JSON:** genera y descarga el manifiesto de campaña redactando coordenadas privadas y redondeando sitios aproximados.
+- Python 3.12 o superior (`uv` o `pip`)
+- Node.js (para ejecutar las pruebas de `js/network-engine.js`)
 
-### Núcleo Python y CLI (`src/radio_observatory_network/`)
+### Uso
 
-- `core/models.py`: modelos Pydantic para `Observatory`, `Instrument`, `CapabilityProfile` versionado por época, `ObservationRequest`, `ObservationJob`, `ValidationManifest` y `Campaign`.
-- `core/matcher.py`: emparejador explicable de capacidades (`MATCH`, `CONDITIONAL`, `NO_MATCH`).
-- `core/scheduler.py`: planificador de cobertura máxima (`MaxCoverageScheduler`).
-- `node/adapter.py` y `node/agent.py`: interfaz `InstrumentAdapter` (con `can_execute`), motor de política local (`NodePolicyEngine`) y agente `NodeAgent` con sincronización diferida.
-- `coordinator/app.py`: API HTTP base en FastAPI para registro de nodos, campañas, solicitudes y sincronización de jobs.
-- `simulator.py` y `cli.py`: demostración sintética de 3 estaciones y CLI con Typer.
-
-## Ejecución y pruebas
+Ejecutar la simulación sintética desde CLI:
 
 ```bash
-# Pruebas unitarias del motor JavaScript
-node tests/test_network_engine.js
-
-# Demostración de la red sintética en Python
 uv run python -m radio_observatory_network.cli demo
 ```
 
-Para inspeccionar la interfaz web localmente sin servidor externo:
+Levantar la API del coordinador localmente:
 
 ```bash
-python -m http.server 8000 --bind 127.0.0.1
+uv run uvicorn radio_observatory_network.coordinator.app:app --reload
 ```
 
-## Licencia — Dominio público (CC0 1.0 Universal)
+Ejecutar las pruebas del motor JavaScript:
 
-Toda la obra original contenida en este repositorio (código fuente Python y JavaScript, estilos, HTML, pruebas y documentación) se dedica al dominio público mediante **[CC0 1.0 Universal (CC0-1.0)](https://creativecommons.org/publicdomain/zero/1.0/)**. El texto legal completo se encuentra en [LICENSE](LICENSE).
+```bash
+node tests/test_network_engine.js
+```
 
-- **Obra original del repositorio:** dedicada íntegramente a dominio público bajo CC0 1.0 Universal. La interfaz web estática no incluye ni carga bibliotecas, fuentes ni activos de terceros.
-- **Dependencias externas de Python:** los paquetes declarados en [pyproject.toml](pyproject.toml) (`fastapi`, `httpx`, `pydantic`, `sqlmodel`, `typer`, `uvicorn` y el backend de compilación `uv_build`) no forman parte de esta obra y conservan sus respectivas licencias originales.
+### Licencia
+
+La obra original de este repositorio está dedicada al dominio público bajo [CC0 1.0 Universal](LICENSE). Las dependencias de Python declaradas en `pyproject.toml` conservan sus licencias originales.
+
+---
+
+## English
+
+Coordination, capability matching, and store-and-forward scheduling software for independent radio observatories. It is neither a correlator nor an interferometer; each station evaluates proposals locally against its own operational limits and policies before executing.
+
+### Structure
+
+- `src/radio_observatory_network/core/`: data models (`models.py`), capability matcher (`matcher.py`), and scheduler (`scheduler.py`).
+- `src/radio_observatory_network/node/`: instrument adapter interface (`adapter.py`) and local node agent (`agent.py`).
+- `src/radio_observatory_network/coordinator/`: FastAPI HTTP API (`app.py`).
+- `src/radio_observatory_network/cli.py`, `simulator.py`: Typer CLI and three-station synthetic simulation.
+- `js/network-engine.js`, `tests/test_network_engine.js`: JavaScript positional astrometry and coordination engine with test suite.
+- `index.html`, `css/style.css`, `js/app.js`: local static web interface (bilingual `ES / EN`, zero external dependencies).
+
+### Requirements
+
+- Python 3.12 or higher (`uv` or `pip`)
+- Node.js (to run the `js/network-engine.js` test suite)
+
+### Usage
+
+Run the synthetic network simulation from the CLI:
+
+```bash
+uv run python -m radio_observatory_network.cli demo
+```
+
+Start the coordinator API locally:
+
+```bash
+uv run uvicorn radio_observatory_network.coordinator.app:app --reload
+```
+
+Run the JavaScript engine test suite:
+
+```bash
+node tests/test_network_engine.js
+```
+
+### License
+
+The original work in this repository is dedicated to the public domain under [CC0 1.0 Universal](LICENSE). Python dependencies declared in `pyproject.toml` retain their original licenses.

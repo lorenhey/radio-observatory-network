@@ -5,7 +5,7 @@ console.log("=== INICIANDO SUITE DE PRUEBAS PARA RADIO-OBSERVATORY-NETWORK ===")
 
 // TEST 1: Posición y Tiempo Sidéreo
 console.log("Test 1: Tiempo Sidéreo y Fecha Juliana");
-const testDate = new Date("2026-10-26T12:00:00Z");
+const testDate = new Date("2022-10-26T12:00:00Z");
 const jd = AstroPosEngine.dateToJulianDate(testDate);
 assert.ok(jd > 2460000, `Fecha Juliana debe ser > 2460000 (obtenido ${jd})`);
 

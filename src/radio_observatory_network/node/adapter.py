@@ -1,3 +1,5 @@
+"""Interfaz de adaptadores de instrumentos y espectrómetro de demostración / Instrument adapter interface and demo spectrometer."""
+
 from abc import ABC, abstractmethod
 from typing import Optional
 from datetime import datetime

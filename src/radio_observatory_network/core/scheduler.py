@@ -1,3 +1,5 @@
+"""Planificador de cobertura para propuestas de observación / Coverage scheduler for observation proposals."""
+
 from datetime import datetime, timedelta
 from typing import List, Dict, Optional
 

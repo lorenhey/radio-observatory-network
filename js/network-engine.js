@@ -239,7 +239,8 @@ class FederationCoordinator {
    * Emparejador explicable de capacidades (Capability Matcher).
    * Devuelve MATCH, CONDITIONAL o NO_MATCH con razones auditables.
    */
-  static matchNodeForTarget(node, targetReq, currentUtcDate) {
+  static matchNodeForTarget(node, targetReq, currentUtcDate, lang = "es") {
+    const en = lang === "en";
     const issues = [];
     const warnings = [];
     const coords = this.resolveCoordinates(node);
@@ -247,25 +248,31 @@ class FederationCoordinator {
 
     // 1. Estado registrado de la estación
     if (node.status === "OFFLINE") {
-      issues.push("Estación fuera de servicio en el registro");
+      issues.push(en ? "Station offline in registry" : "Estación fuera de servicio en el registro");
     } else if (node.status === "WEATHER_ALERT") {
-      issues.push("Alerta meteorológica reportada (viento o tormenta)");
+      issues.push(en ? "Weather alert reported (wind or storm)" : "Alerta meteorológica reportada (viento o tormenta)");
     } else if (node.status === "MAINTENANCE") {
-      issues.push("Estación declarada en mantenimiento");
+      issues.push(en ? "Station declared in maintenance" : "Estación declarada en mantenimiento");
     }
 
     // 2. Cobertura de frecuencia
     const fReq = Number(targetReq.frequencyMhz);
     if (fReq < Number(node.freqMinMhz) || fReq > Number(node.freqMaxMhz)) {
       issues.push(
-        `Frecuencia fuera de banda (${fReq} MHz fuera de [${node.freqMinMhz}, ${node.freqMaxMhz}] MHz)`
+        en
+          ? `Frequency out of band (${fReq} MHz outside [${node.freqMinMhz}, ${node.freqMaxMhz}] MHz)`
+          : `Frecuencia fuera de banda (${fReq} MHz fuera de [${node.freqMinMhz}, ${node.freqMaxMhz}] MHz)`
       );
     }
 
     // 3. Modo de observación (si el nodo declara modos y la solicitud pide uno)
     if (targetReq.mode && Array.isArray(node.modes) && node.modes.length > 0) {
       if (!node.modes.includes(targetReq.mode)) {
-        issues.push(`Modo '${targetReq.mode}' no soportado (disponibles: ${node.modes.join(", ")})`);
+        issues.push(
+          en
+            ? `Mode '${targetReq.mode}' not supported (available: ${node.modes.join(", ")})`
+            : `Modo '${targetReq.mode}' no soportado (disponibles: ${node.modes.join(", ")})`
+        );
       }
     }
 
@@ -275,7 +282,7 @@ class FederationCoordinator {
     let horiz = { altitudeDeg: null, azimuthDeg: null, isVisible: false };
 
     if (coords.latitude === null || coords.longitude === null) {
-      issues.push("Coordenadas de estación desconocidas; no es posible calcular visibilidad");
+      issues.push(en ? "Station coordinates unknown; cannot compute visibility" : "Coordenadas de estación desconocidas; no es posible calcular visibilidad");
     } else {
       lst = AstroPosEngine.calculateLST(currentUtcDate, coords.longitude);
       const ha = (lst - Number(targetReq.raHours) + 24) % 24;
@@ -283,7 +290,11 @@ class FederationCoordinator {
       horiz = AstroPosEngine.calculateAltAz(coords.latitude, Number(targetReq.decDeg), ha, minEl);
 
       if (horiz.altitudeDeg < minEl) {
-        issues.push(`Bajo el horizonte local (Alt ${horiz.altitudeDeg.toFixed(1)}° < ${minEl.toFixed(1)}°)`);
+        issues.push(
+          en
+            ? `Below local horizon (Alt ${horiz.altitudeDeg.toFixed(1)}° < ${minEl.toFixed(1)}°)`
+            : `Bajo el horizonte local (Alt ${horiz.altitudeDeg.toFixed(1)}° < ${minEl.toFixed(1)}°)`
+        );
       }
     }
 
@@ -295,23 +306,34 @@ class FederationCoordinator {
       const reqMs = Number(targetReq.maxClockUncertaintyMs);
       if (nodeClockMs === null) {
         conditionalClock = true;
-        warnings.push(`Precisión de reloj local DESCONOCIDA (solicitud pide ±${reqMs} ms)`);
+        warnings.push(
+          en
+            ? `Local clock precision UNKNOWN (request requires ±${reqMs} ms)`
+            : `Precisión de reloj local DESCONOCIDA (solicitud pide ±${reqMs} ms)`
+        );
       } else if (nodeClockMs > reqMs) {
-        issues.push(`Reloj insuficiente (±${nodeClockMs} ms > ±${reqMs} ms requeridos)`);
+        issues.push(
+          en
+            ? `Insufficient clock precision (±${nodeClockMs} ms > ±${reqMs} ms required)`
+            : `Reloj insuficiente (±${nodeClockMs} ms > ±${reqMs} ms requeridos)`
+        );
       }
     } else if (targetReq.requiresInterferometry) {
       // Compatibilidad hacia atrás con llamadas heredadas que pasen requiresInterferometry
       const clockUs = nodeClockMs !== null ? nodeClockMs * 1000.0 : null;
       if (clockUs === null || clockUs > 5.0) {
-        issues.push("Precisión de reloj insuficiente para referencia de alta precisión (< 5 µs)");
+        issues.push(en ? "Insufficient clock precision for high-precision reference (< 5 µs)" : "Precisión de reloj insuficiente para referencia de alta precisión (< 5 µs)");
       }
     }
 
     // 6. Superposición con banda RFI local declarada (advertencia no bloqueante)
     const rfiBand = this.checkLocalRfiOverlap(node, fReq);
     if (rfiBand) {
+      const rfiSrc = en && rfiBand.sourceEn ? rfiBand.sourceEn : rfiBand.source;
       warnings.push(
-        `RFI local conocido en ${rfiBand.minMhz}–${rfiBand.maxMhz} MHz (${rfiBand.source}); requiere contraste multi-sitio`
+        en
+          ? `Known local RFI in ${rfiBand.minMhz}–${rfiBand.maxMhz} MHz (${rfiSrc}); requires multi-site cross-check`
+          : `RFI local conocido en ${rfiBand.minMhz}–${rfiBand.maxMhz} MHz (${rfiBand.source}); requiere contraste multi-sitio`
       );
     }
 
@@ -341,13 +363,13 @@ class FederationCoordinator {
    * Genera propuestas de observación (PROPOSED) para los nodos elegibles o condicionales.
    * El coordinador únicamente propone; no fuerza ejecución.
    */
-  static scheduleCampaign(nodes, campaign, currentUtcDate) {
+  static scheduleCampaign(nodes, campaign, currentUtcDate, lang = "es") {
     const proposals = [];
     const durationMin = Number(campaign.target.durationMin ?? Math.round((campaign.target.integrationSec || 600) / 60));
     const dataPolicy = campaign.dataPolicy || "CAMPAIGN";
 
     nodes.forEach((node) => {
-      const match = this.matchNodeForTarget(node, campaign.target, currentUtcDate);
+      const match = this.matchNodeForTarget(node, campaign.target, currentUtcDate, lang);
       if (match.eligible) {
         proposals.push({
           jobId: `JOB_${campaign.id}_${node.id}`,
@@ -382,7 +404,8 @@ class FederationCoordinator {
    * diversidad geográfica y discriminación de RFI local.
    * Respeta LocationPrivacy.PRIVATE omitiendo distancias que permitirían trilaterar el sitio.
    */
-  static computeSiteSeparations(nodes, participantIds) {
+  static computeSiteSeparations(nodes, participantIds, lang = "es") {
+    const en = lang === "en";
     const selected = nodes.filter((n) => participantIds.includes(n.id));
     const pairs = [];
 
@@ -400,7 +423,7 @@ class FederationCoordinator {
             distanceKm: null,
             deltaLonDeg: null,
             redacted: true,
-            note: "Omitido para preservar privacidad de ubicación (PRIVATE)"
+            note: en ? "Redacted to preserve location privacy (PRIVATE)" : "Omitido para preservar privacidad de ubicación (PRIVATE)"
           });
           continue;
         }
@@ -419,7 +442,9 @@ class FederationCoordinator {
           deltaLonDeg: Math.round(dLon * 10) / 10,
           redacted: false,
           approximate: approx,
-          note: approx ? "Aproximado (incluye nodo con privacidad PUBLIC_APPROXIMATE)" : "Separación geodésica"
+          note: approx
+            ? (en ? "Approximate (includes node with PUBLIC_APPROXIMATE privacy)" : "Aproximado (incluye nodo con privacidad PUBLIC_APPROXIMATE)")
+            : (en ? "Geodesic separation" : "Separación geodésica")
         });
       }
     }
@@ -514,14 +539,15 @@ class NodeAgentEngine {
    * Evaluación soberana del nodo local sobre una propuesta del coordinador.
    * El coordinador nunca puede anular interlocks, mantenimiento ni política local.
    */
-  static evaluateProposal(node, job) {
+  static evaluateProposal(node, job, lang = "es") {
+    const en = lang === "en";
     const controls = node.localControls || {};
 
     if (controls.maintenanceLock) {
       return {
         ...job,
         status: "DECLINED",
-        declineReason: "Bloqueo local de mantenimiento activo",
+        declineReason: en ? "Local maintenance lock active" : "Bloqueo local de mantenimiento activo",
         localSyncState: "DECLINED_LOCAL",
         progressPct: 0
       };
@@ -531,7 +557,7 @@ class NodeAgentEngine {
       return {
         ...job,
         status: "DECLINED",
-        declineReason: "Interlock meteorológico local (viento / tormenta)",
+        declineReason: en ? "Local weather interlock (wind / storm)" : "Interlock meteorológico local (viento / tormenta)",
         localSyncState: "DECLINED_LOCAL",
         progressPct: 0
       };
@@ -541,7 +567,7 @@ class NodeAgentEngine {
       return {
         ...job,
         status: "DECLINED",
-        declineReason: "Política local rechaza campañas con datos PUBLIC",
+        declineReason: en ? "Local policy declines PUBLIC data campaigns" : "Política local rechaza campañas con datos PUBLIC",
         localSyncState: "DECLINED_LOCAL",
         progressPct: 0
       };
@@ -551,7 +577,9 @@ class NodeAgentEngine {
       return {
         ...job,
         status: "DECLINED",
-        declineReason: `Duración ${job.durationMin} min excede política local (máx. ${controls.maxDurationMin} min)`,
+        declineReason: en
+          ? `Duration ${job.durationMin} min exceeds local policy (max. ${controls.maxDurationMin} min)`
+          : `Duración ${job.durationMin} min excede política local (máx. ${controls.maxDurationMin} min)`,
         localSyncState: "DECLINED_LOCAL",
         progressPct: 0
       };
@@ -569,7 +597,8 @@ class NodeAgentEngine {
   /**
    * Ejecución y validación QC local. Sobrevive pérdida de conectividad mediante Store-and-Forward.
    */
-  static executeLocalJob(node, job) {
+  static executeLocalJob(node, job, lang = "es") {
+    const en = lang === "en";
     if (job.status !== "ACCEPTED") {
       return job;
     }
@@ -581,8 +610,8 @@ class NodeAgentEngine {
         ...job,
         status: "CANCELLED",
         declineReason: controls.maintenanceLock
-          ? "Cancelado pre-ejecución: bloqueo de mantenimiento"
-          : "Cancelado pre-ejecución: interlock meteorológico",
+          ? (en ? "Cancelled pre-execution: maintenance lock" : "Cancelado pre-ejecución: bloqueo de mantenimiento")
+          : (en ? "Cancelled pre-execution: weather interlock" : "Cancelado pre-ejecución: interlock meteorológico"),
         qcResult: "NOT_RUN",
         localSyncState: "CANCELLED_LOCAL",
         progressPct: 0

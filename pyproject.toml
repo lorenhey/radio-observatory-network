@@ -1,7 +1,7 @@
 [project]
 name = "radio-observatory-network"
-version = "0.1.0"
-description = "Federated coordination, capability matching, and store-and-forward infrastructure for independent radio observatories."
+version = "0.5.0"
+description = "Coordinación, emparejamiento de capacidades y planificación store-and-forward para observatorios radioastronómicos independientes. / Coordination, capability matching, and store-and-forward scheduling for independent radio observatories."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.12"
@@ -22,7 +22,6 @@ dependencies = [
 
 [project.urls]
 Repository = "https://github.com/lorenhey/radio-observatory-network"
-Homepage = "https://lorenhey.github.io/radio-observatory-network/"
 
 [project.scripts]
 radio-observatory-network = "radio_observatory_network:main"

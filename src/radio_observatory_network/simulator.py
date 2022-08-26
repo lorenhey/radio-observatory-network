@@ -1,3 +1,5 @@
+"""Simulación sintética de una red federada de tres observatorios / Synthetic simulation of a three-station federated observatory network."""
+
 import time
 from datetime import datetime, timedelta, timezone
 
@@ -14,7 +16,7 @@ def create_synthetic_network():
     
     # 1. Buenos Aires (Standard)
     ba_cap = CapabilityProfile(
-        version="1.0", epoch="2026-01",
+        version="1.0", epoch="2022-01",
         min_frequency_mhz=10.0, max_frequency_mhz=50.0,
         min_resolution_khz=5.0, time_resolution_ms=10.0,
         modes=["tracking", "drift_scan"], products=["spectrum"],
@@ -30,7 +32,7 @@ def create_synthetic_network():
     
     # 2. Cape Town (High Res)
     ct_cap = CapabilityProfile(
-        version="2.1", epoch="2025-06",
+        version="2.1", epoch="2021-06",
         min_frequency_mhz=20.0, max_frequency_mhz=80.0,
         min_resolution_khz=1.0, time_resolution_ms=5.0,
         modes=["tracking"], products=["spectrum", "dynamic_spectrum"],
@@ -46,7 +48,7 @@ def create_synthetic_network():
 
     # 3. Madrid (Poor clock, limited frequency)
     md_cap = CapabilityProfile(
-        version="1.0", epoch="2024-01",
+        version="1.0", epoch="2020-01",
         min_frequency_mhz=15.0, max_frequency_mhz=30.0,
         min_resolution_khz=20.0, time_resolution_ms=100.0,
         modes=["drift_scan"], products=["spectrum"],
@@ -78,7 +80,7 @@ def run_demo():
     
     print("\n--- Creating Campaign: 24-hour distributed solar radio campaign ---")
     campaign = Campaign(
-        id="solar-2026",
+        id="solar-2022",
         name="Global Solar Burst Monitor",
         scientific_goal="Continuous multi-site dynamic spectrum of solar bursts",
         targets=[Target(name="Sun", type="solar")],
