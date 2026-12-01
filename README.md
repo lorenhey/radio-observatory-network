@@ -1,53 +1,55 @@
-# radio-observatory-network (v2.0.0)
+# radio-observatory-network
 
-[![GitHub Pages Deployment](https://img.shields.io/badge/GitHub%20Pages-Live%20v2.0.0-emerald)](https://lorenhey.github.io/radio-observatory-network/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Architecture: Federated Store--and--Forward](https://img.shields.io/badge/Architecture-Federated%20Store--and--Forward-amber.svg)](https://lorenhey.github.io/radio-observatory-network/)
+Infraestructura federada para coordinar, planificar y operar una red distribuida de observatorios radioastronómicos independientes sin borrar la autonomía local de cada estación.
 
-> **Núcleo Federado de Coordinación, Campañas Radioastronómicas & Archivo Descentralizado.**  
-> Conecta observatorios radioastronómicos independientes en una red cooperativa capaz de coordinar campañas de 24 horas continuas, distribuir tareas de observación según visibilidad de horizonte, validar espectros locales y cotejar detecciones sin servidor centralizado ni hardware homogéneo.
+Sitio estático (GitHub Pages): <https://lorenhey.github.io/radio-observatory-network/>
 
-🔗 **Workbench Web Interactiva:** [https://lorenhey.github.io/radio-observatory-network/](https://lorenhey.github.io/radio-observatory-network/)
+## Principios fundamentales
 
----
+1. **El coordinador propone; el nodo decide.** Ningún coordinador remoto puede anular interlocks físicos, alertas meteorológicas, modo mantenimiento ni límites de política local.
+2. **Red distribuida ≠ Interferómetro.** La coordinación de observaciones independientes en múltiples sitios no requiere coherencia de fase, oscilador compartido ni correlador VLBI. Las distancias geodésicas entre estaciones se utilizan para evaluar cobertura longitudinal y discriminación de interferencia local (RFI); la coincidencia multi-sitio aporta evidencia de origen no local, pero no demuestra automáticamente origen astronómico.
+3. **Operación sin conectividad (Store-and-Forward).** Si se interrumpe Internet o cae el coordinador, las estaciones ejecutan su cola local aceptada, validan calidad (QC) localmente y sincronizan cuando recuperan enlace.
+4. **Privacidad de ubicación.** Cada observatorio declara `PUBLIC_EXACT`, `PUBLIC_APPROXIMATE` o `PRIVATE`. Las exportaciones y mapas públicos omiten las coordenadas privadas y las distancias exactas que permitirían trilaterarlas.
 
-## 📡 Capacidades Principales (v2.0.0)
+## Componentes del repositorio
 
-1. **Mapa Global de Estaciones & Líneas de Base:**
-   * Visualización interactiva en tiempo real de nodos en coordenadas geodésicas (Argentina, Sudáfrica, España, Australia, Chile, USA).
-   * Cálculo exacto de líneas de base interferométricas transcontinentales ($B \approx 6800\text{–}12000\text{ km}$).
-   * Línea de terminador solar (día/noche) calculada dinámicamente según tiempo UTC.
+### Interfaz web estática (`index.html`, `css/style.css`, `js/network-engine.js`, `js/app.js`)
 
-2. **Astrometría Posicional & Emparejador de Capacidades (Capability Matcher):**
-   * Determinación de Tiempo Sidéreo Local (LST) y coordenadas horizontales (Altura y Azimut):
-     $$\sin(\text{Alt}) = \sin(\phi)\sin(\delta) + \cos(\phi)\cos(\delta)\cos(H)$$
-   * Filtrado automático de nodos elegibles según:
-     * Frecuencia de recepción ($100\text{ MHz}$ a $5\text{ GHz}$)
-     * Máscara de elevación de horizonte local ($> 15^\circ$)
-     * Estado operativo y sensores meteorológicos locales (viento, lluvia, tormenta eléctrica)
-     * Precisión de reloj de referencia para VLBI ($< 1\,\mu\text{s}$)
+Aplicación estática sin dependencias externas ni CDN (100 % operable offline):
 
-3. **Ciclo de Vida Store-and-Forward:**
-   * `PROPOSED` $\to$ `ACCEPTED / REJECTED` $\to$ `EXECUTING` $\to$ `VALIDATING` $\to$ `PUBLISHED`.
-   * Preserva la soberanía de cada observatorio individual con validación de calidad previa a la publicación en el archivo federado.
+- **Planificador de campañas y emparejamiento explicable:** calcula Fecha Juliana (JD), GMST, LST, ángulo horario y coordenadas horizontales (Alt/Az) para cualquier época UTC y radiofuente, clasificando cada nodo como `MATCH`, `CONDITIONAL` o `NO_MATCH` con motivos explícitos.
+- **Soberanía local y ciclo Store-and-Forward:** permite activar o desactivar interlocks meteorológicos, mantenimiento y pérdida de enlace de red por estación para comprobar el rechazo local y la retención en cola (`QUEUED_LOCAL`) hasta la sincronización (`PUBLISHED`).
+- **Cobertura longitudinal 24 h y geografía pública:** grafica curvas de elevación de 00 a 24 h UTC para los nodos cuya banda cubre la frecuencia solicitada, muestra la distribución pública de estaciones con el terminador solar real y lista separaciones geodésicas respetando privacidad `PRIVATE`.
+- **Manifiesto público JSON:** genera y descarga el manifiesto de campaña redactando coordenadas privadas y redondeando sitios aproximados.
 
-4. **Monitoreo de Espectro & Línea de Emisión:**
-   * Visualizador dinámico de espectro para hidrógeno neutro (HI $1420.405\text{ MHz}$), ráfagas solares VHF y perfiles integrados de púlsares.
+### Núcleo Python y CLI (`src/radio_observatory_network/`)
 
----
+- `core/models.py`: modelos Pydantic para `Observatory`, `Instrument`, `CapabilityProfile` versionado por época, `ObservationRequest`, `ObservationJob`, `ValidationManifest` y `Campaign`.
+- `core/matcher.py`: emparejador explicable de capacidades (`MATCH`, `CONDITIONAL`, `NO_MATCH`).
+- `core/scheduler.py`: planificador de cobertura máxima (`MaxCoverageScheduler`).
+- `node/adapter.py` y `node/agent.py`: interfaz `InstrumentAdapter` (con `can_execute`), motor de política local (`NodePolicyEngine`) y agente `NodeAgent` con sincronización diferida.
+- `coordinator/app.py`: API HTTP base en FastAPI para registro de nodos, campañas, solicitudes y sincronización de jobs.
+- `simulator.py` y `cli.py`: demostración sintética de 3 estaciones y CLI con Typer.
 
-## 🧪 Pruebas Unitarias
+## Ejecución y pruebas
 
 ```bash
-# Tests de la suite JavaScript / Web
+# Pruebas unitarias del motor JavaScript
 node tests/test_network_engine.js
 
-# Demostración del motor CLI Python
-python -m radio_observatory_network.cli demo
+# Demostración de la red sintética en Python
+uv run python -m radio_observatory_network.cli demo
 ```
 
----
+Para inspeccionar la interfaz web localmente sin servidor externo:
 
-## 📄 Licencia
+```bash
+python -m http.server 8000 --bind 127.0.0.1
+```
 
-Código abierto bajo licencia [MIT](LICENSE). Desarrollado por **Lorenzo Perez** ([@lorenhey](https://github.com/lorenhey)).
+## Licencia — Dominio público (CC0 1.0 Universal)
+
+Toda la obra original contenida en este repositorio (código fuente Python y JavaScript, estilos, HTML, pruebas y documentación) se dedica al dominio público mediante **[CC0 1.0 Universal (CC0-1.0)](https://creativecommons.org/publicdomain/zero/1.0/)**. El texto legal completo se encuentra en [LICENSE](LICENSE).
+
+- **Obra original del repositorio:** dedicada íntegramente a dominio público bajo CC0 1.0 Universal. La interfaz web estática no incluye ni carga bibliotecas, fuentes ni activos de terceros.
+- **Dependencias externas de Python:** los paquetes declarados en [pyproject.toml](pyproject.toml) (`fastapi`, `httpx`, `pydantic`, `sqlmodel`, `typer`, `uvicorn` y el backend de compilación `uv_build`) no forman parte de esta obra y conservan sus respectivas licencias originales.
