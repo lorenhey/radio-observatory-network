@@ -5,14 +5,34 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>radio-observatory-network — Registro y planificador federado de observatorios</title>
   <meta name="description" content="Infraestructura federada de coordinación, emparejamiento de capacidades y operación Store-and-Forward para observatorios radioastronómicos autónomos.">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f6f3ec' stroke='%2339332b' stroke-width='2'/%3E%3Cpath d='M7 22 A11 11 0 0 1 25 22' fill='none' stroke='%238b2e21' stroke-width='2.5'/%3E%3Cline x1='16' y1='11' x2='16' y2='26' stroke='%231e1a16' stroke-width='2'/%3E%3Ccircle cx='16' cy='10' r='2.5' fill='%238b2e21'/%3E%3C/svg%3E">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23ffffff' stroke='%23111111' stroke-width='2'/%3E%3Cpath d='M7 22 A11 11 0 0 1 25 22' fill='none' stroke='%23111111' stroke-width='2.5'/%3E%3Cline x1='16' y1='11' x2='16' y2='26' stroke='%23111111' stroke-width='2'/%3E%3Ccircle cx='16' cy='10' r='2.5' fill='%23111111'/%3E%3C/svg%3E">
+  <script>
+    (function () {
+      var mode = "system";
+      try {
+        var saved = localStorage.getItem("ron-theme");
+        if (saved === "system" || saved === "dark" || saved === "light") mode = saved;
+      } catch (e) {}
+      var dark = mode === "dark" || (mode === "system" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.dataset.themeMode = mode;
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+    })();
+  </script>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <div class="page-frame">
 
     <header class="masthead">
-      <p class="masthead-kicker">REGISTRO FEDERADO Y PLANIFICADOR DE CAMPAÑAS RADIOASTRONÓMICAS</p>
+      <div class="masthead-top-row">
+        <p class="masthead-kicker">REGISTRO FEDERADO Y PLANIFICADOR DE CAMPAÑAS RADIOASTRONÓMICAS</p>
+        <div class="theme-switcher" role="group" aria-label="Tema de color">
+          <button type="button" class="theme-btn" data-theme-choice="system" aria-pressed="true">Sistema</button>
+          <button type="button" class="theme-btn" data-theme-choice="dark" aria-pressed="false">Oscuro</button>
+          <button type="button" class="theme-btn" data-theme-choice="light" aria-pressed="false">Claro</button>
+        </div>
+      </div>
       <div class="masthead-title-row">
         <h1>radio-observatory-network</h1>
         <div class="masthead-meta">
@@ -204,10 +224,10 @@
           <figure class="almanac-figure">
             <canvas id="geoCanvas" width="900" height="390" aria-label="Mapa equirectangular de estaciones públicas y terminador solar UTC"></canvas>
             <div class="canvas-legend">
-              <span class="legend-item"><span class="legend-dot" style="background:#8b2e21"></span>Elegible / Condicional</span>
-              <span class="legend-item"><span class="legend-dot" style="background:#24522f"></span>En línea (no elegible en esta época)</span>
-              <span class="legend-item"><span class="legend-dot" style="background:#7c490c"></span>Interlock local / Sin red</span>
-              <span class="legend-item"><span class="legend-swatch" style="background:#39332b"></span>Terminador solar UTC (zona sombreada: noche)</span>
+              <span class="legend-item"><span class="legend-dot dot-eligible"></span>Elegible / Condicional</span>
+              <span class="legend-item"><span class="legend-dot dot-online"></span>En línea (no elegible en esta época)</span>
+              <span class="legend-item"><span class="legend-dot dot-blocked"></span>Interlock local / Sin red</span>
+              <span class="legend-item"><span class="legend-swatch swatch-terminator"></span>Terminador solar UTC (zona sombreada: noche)</span>
               <span class="legend-item" id="geo-privacy-note"></span>
             </div>
             <figcaption>
